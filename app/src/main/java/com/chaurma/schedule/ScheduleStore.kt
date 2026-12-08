@@ -10,6 +10,18 @@ class ScheduleStore(context: Context) {
         "schedule_data", Context.MODE_PRIVATE
     )
 
+    fun getLessonCount(): Int = prefs.getInt("lesson_count", 7).coerceIn(1, 7)
+
+    fun setLessonCount(count: Int) {
+        prefs.edit().putInt("lesson_count", count.coerceIn(1, 7)).apply()
+    }
+
+    fun getTheme(): String = prefs.getString("app_theme", "amoled") ?: "amoled"
+
+    fun setTheme(theme: String) {
+        prefs.edit().putString("app_theme", theme).apply()
+    }
+
     fun getLessons(day: Int): MutableList<Lesson> {
         val result = mutableListOf<Lesson>()
         val data = prefs.getString("day_$day", "[]") ?: "[]"
@@ -80,7 +92,12 @@ class ScheduleStore(context: Context) {
             return defaultBells()
         }
 
-        return result
+        val defaults = defaultBells()
+        val count = getLessonCount()
+        while (result.size < count) {
+            result.add(defaults[result.size])
+        }
+        return result.take(count).toMutableList()
     }
 
     fun saveBellPeriods(periods: List<BellPeriod>) {

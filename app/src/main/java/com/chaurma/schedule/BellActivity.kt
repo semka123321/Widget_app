@@ -9,11 +9,28 @@ import android.widget.*
 
 class BellActivity : Activity() {
 
-    private val bg = Color.rgb(9, 9, 13)
-    private val card = Color.rgb(25, 24, 34)
-    private val purple = Color.rgb(167, 139, 250)
-    private val white = Color.WHITE
-    private val gray = Color.LTGRAY
+    private val bg get() = when (store.getTheme()) {
+        "light" -> Color.rgb(244, 242, 250)
+        "dark" -> Color.rgb(16, 16, 24)
+        else -> Color.rgb(5, 5, 8)
+    }
+    private val card get() = when (store.getTheme()) {
+        "light" -> Color.WHITE
+        "dark" -> Color.rgb(37, 36, 49)
+        else -> Color.rgb(22, 21, 30)
+    }
+    private val purple get() = if (store.getTheme() == "light")
+        Color.rgb(112, 82, 200) else Color.rgb(167, 139, 250)
+    private val white get() = if (store.getTheme() == "light")
+        Color.rgb(30, 28, 40) else Color.WHITE
+    private val gray get() = if (store.getTheme() == "light")
+        Color.rgb(110, 106, 125) else Color.LTGRAY
+
+    private fun rounded(color: Int, radius: Int = 20) =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
 
     private lateinit var store: ScheduleStore
     private lateinit var list: LinearLayout
@@ -82,7 +99,7 @@ class BellActivity : Activity() {
                 textSize = 17f
                 setTextColor(white)
                 setPadding(dp(18), dp(17), dp(18), dp(17))
-                setBackgroundColor(card)
+                background = rounded(card, 20)
                 setOnClickListener { editPeriod(period) }
             }
 
