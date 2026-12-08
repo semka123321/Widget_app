@@ -6,6 +6,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.*
@@ -99,6 +103,10 @@ class MainActivity : Activity() {
             startActivity(Intent(this, BellActivity::class.java))
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
+        root.addView(action("Загрузить фото расписания", card) {
+            chooseSchedulePhoto()
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+
         val scroll = ScrollView(this)
         lessonList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -108,6 +116,70 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         refresh()
+    }
+
+    private val photoRequestCode = 7301
+
+    private fun chooseSchedulePhoto() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+        }
+        startActivityForResult(intent, photoRequestCode)
+    }
+
+    @Deprecated("Используется для совместимости с текущей Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != photoRequestCode || resultCode != RESULT_OK) return
+        val uri: Uri = data?.data ?: return
+        recognizeSchedulePhoto(uri)
+    }
+
+    private fun recognizeSchedulePhoto(uri: Uri) {
+        Toast.makeText(this, "Распознаю расписание...", Toast.LENGTH_SHORT).show()
+
+        try {
+            val image = InputImage.fromFilePath(this, uri)
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+
+            recognizer.process(image)
+                .addOnSuccessListener { result ->
+                    recognizer.close()
+                    val recognized = result.text.trim()
+
+                    if (recognized.isBlank()) {
+                        Toast.makeText(this, "Не удалось распознать текст. Попробуй другое фото.", Toast.LENGTH_LONG).show()
+                    } else {
+                        AlertDialog.Builder(this)
+                            .setTitle("Распознанный текст")
+                            .setMessage(recognized)
+                            .setPositiveButton("Понятно", null)
+                            .setNeutralButton("Скопировать") { _, _ ->
+                                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(
+                                    android.content.ClipData.newPlainText("Расписание", recognized)
+                                )
+                                Toast.makeText(this, "Текст скопирован", Toast.LENGTH_SHORT).show()
+                            }
+                            .show()
+                    }
+                }
+                .addOnFailureListener { error ->
+                    recognizer.close()
+                    Toast.makeText(
+                        this,
+                        "Ошибка распознавания: ${error.localizedMessage ?: "неизвестная ошибка"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+        } catch (error: Exception) {
+            Toast.makeText(
+                this,
+                "Не удалось открыть фото: ${error.localizedMessage ?: "ошибка"}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun refresh() {

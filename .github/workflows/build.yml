@@ -25,6 +25,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Restore stable signing key
+        env:
+          KEY_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY_BASE64" ] || [ -z "$STORE_PASSWORD" ]; then
+            echo "Добавь GitHub Secrets SIGNING_KEYSTORE_BASE64 и SIGNING_STORE_PASSWORD"
+            exit 1
+          fi
+          echo "$KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/scheduleapp.jks"
+          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/scheduleapp.jks" >> "$GITHUB_ENV"
+          echo "SIGNING_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+
       - name: Build APK
         run: gradle assembleDebug
 
