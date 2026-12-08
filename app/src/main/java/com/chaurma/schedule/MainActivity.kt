@@ -2,72 +2,65 @@ package com.chaurma.schedule
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.os.Bundle
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.view.Gravity
 import android.widget.*
 
 class MainActivity : Activity() {
-
     private lateinit var store: ScheduleStore
     private lateinit var dayBar: LinearLayout
     private lateinit var lessonList: LinearLayout
     private var selectedDay = 0
-
     private val days = arrayOf("ПН", "ВТ", "СР", "ЧТ", "ПТ")
 
-    private val bg: Int get() = when (store.getTheme()) {
+    private val bg get() = when (store.getTheme()) {
         "light" -> Color.rgb(244, 242, 250)
         "dark" -> Color.rgb(16, 16, 24)
         else -> Color.rgb(5, 5, 8)
     }
-    private val card: Int get() = when (store.getTheme()) {
+    private val card get() = when (store.getTheme()) {
         "light" -> Color.WHITE
         "dark" -> Color.rgb(37, 36, 49)
         else -> Color.rgb(22, 21, 30)
     }
-    private val purple: Int get() = when (store.getTheme()) {
-        "light" -> Color.rgb(112, 82, 200)
-        else -> Color.rgb(167, 139, 250)
-    }
-    private val white: Int get() =
-        if (store.getTheme() == "light") Color.rgb(30, 28, 40) else Color.WHITE
-    private val gray: Int get() =
-        if (store.getTheme() == "light") Color.rgb(110, 106, 125) else Color.LTGRAY
+    private val purple get() = if (store.getTheme() == "light") Color.rgb(112, 82, 200) else Color.rgb(167, 139, 250)
+    private val white get() = if (store.getTheme() == "light") Color.rgb(30, 28, 40) else Color.WHITE
+    private val gray get() = if (store.getTheme() == "light") Color.rgb(110, 106, 125) else Color.LTGRAY
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private fun rounded(color: Int, radius: Int = 20): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(radius).toFloat()
-        }
-
-    private fun label(textValue: String, size: Float, color: Int) =
-        TextView(this).apply {
-            text = textValue
-            textSize = size
-            setTextColor(color)
-        }
-
-    private fun action(textValue: String, color: Int, onClick: () -> Unit) =
-        TextView(this).apply {
-            text = textValue
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            setPadding(dp(14), dp(15), dp(14), dp(15))
-            background = rounded(color, 18)
-            setOnClickListener { onClick() }
-        }
+    private fun rounded(color: Int, radius: Int = 20) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+    private fun label(value: String, size: Float, color: Int) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(color)
+    }
+    private fun action(value: String, color: Int, onClick: () -> Unit) = TextView(this).apply {
+        text = value
+        textSize = 14f
+        gravity = Gravity.CENTER
+        setTextColor(white)
+        setPadding(dp(14), dp(15), dp(14), dp(15))
+        background = rounded(color, 18)
+        setOnClickListener { onClick() }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = ScheduleStore(this)
         buildScreen()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::store.isInitialized && ::lessonList.isInitialized) refresh()
+        if (::store.isInitialized) ScheduleWidgetProvider.updateAll(this)
     }
 
     private fun buildScreen() {
@@ -81,40 +74,30 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val heading = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         heading.addView(label("SCHEDULE", 12f, purple))
         heading.addView(label("Моё расписание", 27f, white).apply {
             setTypeface(null, Typeface.BOLD)
             setPadding(0, dp(5), 0, dp(12))
         })
         top.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(action("⚙", purple) { showSettings() },
-            LinearLayout.LayoutParams(dp(52), dp(48)))
+        top.addView(action("⚙", purple) { showSettings() }, LinearLayout.LayoutParams(dp(52), dp(48)))
         root.addView(top)
 
         root.addView(label("УЧЕБНАЯ НЕДЕЛЯ", 12f, gray).apply {
             setPadding(0, dp(10), 0, dp(8))
         })
-
-        dayBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
+        dayBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         root.addView(dayBar)
 
-        root.addView(action("+ Добавить урок", purple) { showAddDialog() }.apply {
-            setPadding(0, dp(15), 0, dp(15))
-        }, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(12)
-            bottomMargin = dp(8)
-        })
-
+        root.addView(action("+ Заполнить следующий урок", purple) { editFirstEmpty() },
+            LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(8)
+            })
         root.addView(action("Настроить расписание звонков", card) {
             startActivity(Intent(this, BellActivity::class.java))
-        }, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(10)
-        })
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         val scroll = ScrollView(this)
         lessonList = LinearLayout(this).apply {
@@ -123,7 +106,6 @@ class MainActivity : Activity() {
         }
         scroll.addView(lessonList)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-
         setContentView(root)
         refresh()
     }
@@ -151,56 +133,48 @@ class MainActivity : Activity() {
             })
         }
 
-        val lessons = store.getLessons(selectedDay).sortedBy { it.start }
-            .take(store.getLessonCount())
-
-        if (lessons.isEmpty()) {
-            lessonList.addView(label("На этот день уроков пока нет", 15f, gray).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(35), 0, dp(35))
-            })
-        }
-
-        lessons.forEach { lesson ->
+        val bells = store.getBellPeriods()
+        val lessons = store.getLessons(selectedDay)
+        lessons.forEachIndexed { index, lesson ->
+            val filled = lesson.subject.isNotBlank()
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(15), dp(12), dp(15))
                 background = rounded(card, 20)
+                setOnClickListener { editLesson(index) }
             }
 
-            val info = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-            }
-            info.addView(label(lesson.subject, 17f, white).apply {
+            val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            info.addView(label("УРОК ${index + 1}  •  ${bells.getOrNull(index)?.start ?: lesson.start}–${bells.getOrNull(index)?.end ?: lesson.end}", 11f, purple))
+            info.addView(label(
+                if (filled) lesson.subject else "Нажми, чтобы вписать предмет",
+                17f, if (filled) white else gray
+            ).apply {
                 setTypeface(null, Typeface.BOLD)
+                setPadding(0, dp(7), 0, 0)
             })
             info.addView(label(
-                "${lesson.start} – ${lesson.end}  •  Каб. ${lesson.room}",
+                if (lesson.room.isNotBlank()) "Кабинет ${lesson.room}" else "Кабинет не указан",
                 12f, gray
-            ).apply { setPadding(0, dp(6), 0, 0) })
+            ).apply { setPadding(0, dp(5), 0, 0) })
 
             item.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(TextView(this).apply {
-                text = "✕"
-                textSize = 18f
-                setTextColor(Color.rgb(255, 110, 120))
+                text = if (filled) "✎" else "+"
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setTextColor(purple)
                 setPadding(dp(12), dp(8), dp(8), dp(8))
-                setOnClickListener {
-                    val updated = store.getLessons(selectedDay)
-                    updated.remove(lesson)
-                    store.saveLessons(selectedDay, updated)
-                    refresh()
-                }
+                setOnClickListener { editLesson(index) }
             })
-
             lessonList.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = dp(10)
             })
         }
 
         lessonList.addView(label(
-            "Уроков: ${lessons.size} из ${store.getLessonCount()}",
+            "Заполнено: ${lessons.count { it.subject.isNotBlank() }} из ${store.getLessonCount()}",
             12f, gray
         ).apply {
             gravity = Gravity.CENTER
@@ -208,62 +182,25 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun showSettings() {
-        val themes = arrayOf("AMOLED — чёрная", "Тёмная", "Светлая")
-        val keys = arrayOf("amoled", "dark", "light")
-        val current = keys.indexOf(store.getTheme()).coerceAtLeast(0)
-
-        AlertDialog.Builder(this)
-            .setTitle("Тема оформления")
-            .setSingleChoiceItems(themes, current) { dialog, which ->
-                store.setTheme(keys[which])
-                dialog.dismiss()
-                recreate()
-            }
-            .setNegativeButton("Закрыть", null)
-            .setNeutralButton("Количество уроков") { _, _ ->
-                showLessonCount()
-            }
-            .show()
+    private fun editFirstEmpty() {
+        val lessons = store.getLessons(selectedDay)
+        val index = lessons.indexOfFirst { it.subject.isBlank() }
+        if (index < 0) {
+            Toast.makeText(this, "Все уроки уже заполнены", Toast.LENGTH_SHORT).show()
+        } else editLesson(index)
     }
 
-    private fun showLessonCount() {
-        val count = store.getLessonCount()
-        AlertDialog.Builder(this)
-            .setTitle("Сколько уроков в день?")
-            .setSingleChoiceItems(
-                Array(7) { "${it + 1} уроков" }, count - 1
-            ) { dialog, which ->
-                store.setLessonCount(which + 1)
-                refresh()
-                Toast.makeText(
-                    this, "Сохранено: ${which + 1} уроков",
-                    Toast.LENGTH_SHORT
-                ).show()
-                dialog.dismiss()
-            }
-            .setNegativeButton("Отмена", null)
-            .show()
-    }
-
-    private fun showAddDialog() {
-        val existing = store.getLessons(selectedDay)
-        if (existing.size >= store.getLessonCount()) {
-            Toast.makeText(
-                this, "Сначала увеличь количество уроков в настройках",
-                Toast.LENGTH_LONG
-            ).show()
-            return
-        }
-
+    private fun editLesson(index: Int) {
+        val lesson = store.getLessons(selectedDay).getOrNull(index) ?: return
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(10), dp(20), 0)
+            setPadding(dp(20), dp(8), dp(20), 0)
         }
 
-        fun field(hintText: String): EditText {
+        fun field(hintText: String, value: String): EditText {
             val edit = EditText(this).apply {
                 hint = hintText
+                setText(value)
                 setSingleLine(true)
                 setTextColor(white)
                 setHintTextColor(gray)
@@ -273,33 +210,68 @@ class MainActivity : Activity() {
             return edit
         }
 
-        val subject = field("Название предмета")
-        val room = field("Кабинет")
-        val start = field("Начало, например 08:30")
-        val end = field("Конец, например 09:10")
+        val subject = field("Название предмета", lesson.subject)
+        val room = field("Номер кабинета", lesson.room)
+        val bell = store.getBellPeriods().getOrNull(index)
+        form.addView(label(
+            "Время по звонкам: ${bell?.start ?: lesson.start} – ${bell?.end ?: lesson.end}",
+            13f, purple
+        ).apply { setPadding(0, dp(12), 0, dp(5)) })
 
-        AlertDialog.Builder(this)
-            .setTitle("Новый урок")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Урок ${index + 1}")
             .setView(form)
             .setNegativeButton("Отмена", null)
-            .setPositiveButton("Сохранить") { _, _ ->
-                val name = subject.text.toString().trim()
-                val cabinet = room.text.toString().trim()
-                val from = start.text.toString().trim()
-                val to = end.text.toString().trim()
-                val regex = Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")
-
-                if (name.isEmpty() || cabinet.isEmpty() ||
-                    !regex.matches(from) || !regex.matches(to) || from >= to) {
-                    Toast.makeText(this, "Проверь название, кабинет и время",
-                        Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                existing.add(Lesson(name, cabinet, from, to))
-                store.saveLessons(selectedDay, existing)
+            .setNeutralButton("Очистить") { _, _ ->
+                store.saveLesson(selectedDay, index, "", "")
                 refresh()
             }
+            .setPositiveButton("Сохранить", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = subject.text.toString().trim()
+                val cabinet = room.text.toString().trim()
+                if (name.isEmpty() || cabinet.isEmpty()) {
+                    Toast.makeText(this, "Впиши предмет и кабинет", Toast.LENGTH_SHORT).show()
+                } else {
+                    store.saveLesson(selectedDay, index, name, cabinet)
+                    refresh()
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showSettings() {
+        val themes = arrayOf("AMOLED — чёрная", "Тёмная", "Светлая")
+        val keys = arrayOf("amoled", "dark", "light")
+        val current = keys.indexOf(store.getTheme()).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Тема оформления")
+            .setSingleChoiceItems(themes, current) { dialog, which ->
+                store.setTheme(keys[which])
+                dialog.dismiss()
+                recreate()
+            }
+            .setNegativeButton("Закрыть", null)
+            .setNeutralButton("Количество уроков") { _, _ -> showLessonCount() }
+            .show()
+    }
+
+    private fun showLessonCount() {
+        val count = store.getLessonCount()
+        AlertDialog.Builder(this)
+            .setTitle("Сколько уроков в день?")
+            .setSingleChoiceItems(Array(7) { "${it + 1} уроков" }, count - 1) { dialog, which ->
+                store.setLessonCount(which + 1)
+                refresh()
+                Toast.makeText(this, "Сохранено: ${which + 1} уроков", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Отмена", null)
             .show()
     }
 }
