@@ -25,6 +25,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Check signing keystore
+        env:
+          STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+        run: |
+          keytool -list -keystore "$RUNNER_TEMP/scheduleapp.jks" -storepass "$STORE_PASSWORD"
       - name: Restore stable signing key
         env:
           KEY_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
