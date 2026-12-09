@@ -30,6 +30,8 @@ jobs:
           KEY_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
+          echo "KEY_BASE64 задан: $([ -n "$KEY_BASE64" ] && echo ДА || echo НЕТ)"
+          echo "STORE_PASSWORD задан: $([ -n "$STORE_PASSWORD" ] && echo ДА || echo НЕТ)"
           if [ -z "$KEY_BASE64" ] || [ -z "$STORE_PASSWORD" ]; then
             echo "Добавь GitHub Secrets SIGNING_KEYSTORE_BASE64 и SIGNING_STORE_PASSWORD"
             exit 1
