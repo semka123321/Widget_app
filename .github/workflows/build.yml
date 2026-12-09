@@ -41,11 +41,14 @@ jobs:
           echo "SIGNING_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
 
 
+
+
       - name: Check signing keystore
         env:
           STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
           keytool -list -keystore "$RUNNER_TEMP/scheduleapp.jks" -storepass "$STORE_PASSWORD"
+
       - name: Build APK
         run: gradle assembleDebug
 
