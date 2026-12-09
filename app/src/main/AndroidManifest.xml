@@ -15,9 +15,8 @@
 
         <receiver
             android:name=".ScheduleWidgetProvider"
-            android:exported="true"
-            android:label="Моё расписание"
-            android:permission="android.permission.BIND_APPWIDGET">
+            android:exported="false"
+            android:label="Моё расписание">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
